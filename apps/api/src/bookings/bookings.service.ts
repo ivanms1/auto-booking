@@ -11,6 +11,17 @@ import { PrismaService } from '../prisma.service';
 import type { SearchBookingsDto } from './dto/search-bookings.dto';
 import type { UpdateBookingDto } from './dto/update-booking.dto';
 
+export type BookingWithAuthor = Prisma.BookingGetPayload<{
+  include: {
+    author: {
+      select: {
+        id: true;
+        name: true;
+      };
+    };
+  };
+}>;
+
 interface CreateInput {
   title: string;
   startDate: Date | string;
@@ -217,7 +228,7 @@ export class BookingService {
     }
   }
 
-  async booking(id: string, user: User): Promise<Booking> {
+  async booking(id: string, user: User): Promise<BookingWithAuthor> {
     const visibility: Prisma.BookingWhereInput =
       user.role === 'ADMIN'
         ? {}
@@ -225,6 +236,14 @@ export class BookingService {
 
     const booking = await this.prisma.booking.findFirst({
       where: { id, ...visibility },
+      include: {
+        author: {
+          select: {
+            id: true,
+            name: true,
+          },
+        },
+      },
     });
 
     if (!booking) {
@@ -234,7 +253,10 @@ export class BookingService {
     return booking;
   }
 
-  async bookings(params: SearchBookingsDto, user: User): Promise<Booking[]> {
+  async bookings(
+    params: SearchBookingsDto,
+    user: User
+  ): Promise<BookingWithAuthor[]> {
     const { skip, take } = params;
 
     const visibility: Prisma.BookingWhereInput =
@@ -246,6 +268,14 @@ export class BookingService {
       where: visibility,
       skip,
       take,
+      include: {
+        author: {
+          select: {
+            id: true,
+            name: true,
+          },
+        },
+      },
     });
   }
 
