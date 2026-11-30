@@ -14,13 +14,13 @@ import { FileInterceptor } from '@nestjs/platform-express';
 import { type User } from '@prisma/client';
 import { JwtAuthGuard } from 'src/auth/jwt-auth.guard';
 import { UserDecoded } from 'src/auth/user.decorator';
-import type { UserListItem, UserReturn } from './users.service';
-import type { UserReturn, UserUpdateReturn } from './users.service';
-import { UserService, InputPassword } from './users.service';
+import type { UserListItem, UserReturn , UserUpdateReturn } from './users.service';
+import { UserService } from './users.service';
 import { SearchUsersDto } from './dto/search-users.dto';
 import { CreateUserDto } from './dto/create-user.dto';
 import { UpdateEmailDto } from './dto/update-email.dto';
 import { UpdateProfileDto } from './dto/update-profile.dto';
+import { UpdatePasswordDto } from './dto/update-password.dto';
 
 @Controller('users')
 export class UserController {
@@ -81,7 +81,7 @@ export class UserController {
   @UseGuards(JwtAuthGuard)
   async updatePassword(
     @UserDecoded() user: User,
-    @Body() updatePassword: InputPassword
+    @Body() updatePassword: UpdatePasswordDto
   ): Promise<UserReturn | null> {
     return this.userService.updatePassword({
       where: { id: user.id },

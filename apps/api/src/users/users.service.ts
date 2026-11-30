@@ -13,6 +13,7 @@ import { CloudinaryService } from 'src/cloudinary/cloudinary.service';
 import { PrismaService } from '../prisma.service';
 import type { UpdateEmailDto } from './dto/update-email.dto';
 import type { UpdateProfileDto } from './dto/update-profile.dto';
+import type { UpdatePasswordDto } from './dto/update-password.dto';
 
 export const roundsOfHashing = 10;
 const publicUserSelect = {
@@ -65,12 +66,6 @@ const userResponseSelect = {
   zipCode: true,
   avatar: true,
 } satisfies Prisma.UserSelect;
-
-export interface InputPassword {
-  password: string;
-  duplicatePassword: string;
-  newPassword: string;
-}
 
 @Injectable()
 export class UserService {
@@ -168,7 +163,7 @@ export class UserService {
 
   async updatePassword(params: {
     where: Prisma.UserWhereUniqueInput;
-    inputData: InputPassword;
+    inputData: UpdatePasswordDto;
   }): Promise<UserReturn> {
     const { where, inputData } = params;
     const user = await this.prisma.user.findUnique({ where });
@@ -178,7 +173,7 @@ export class UserService {
     }
 
     if (inputData.newPassword !== inputData.duplicatePassword) {
-      throw new Error('Passwords are not equal');
+      throw new BadRequestException('New passwords do not match');
     }
 
     const isPasswordValid = await bcrypt.compare(
@@ -213,7 +208,7 @@ export class UserService {
     const { where, data } = params;
 
     if (!data.address1 || !data.location || !data.name || !data.zipCode) {
-      throw new Error('Missing Argumengts');
+      throw new BadRequestException('Missing required profile fields');
     }
 
     return this.prisma.user.update({
