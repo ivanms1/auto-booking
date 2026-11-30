@@ -14,12 +14,13 @@ import { FileInterceptor } from '@nestjs/platform-express';
 import { type User } from '@prisma/client';
 import { JwtAuthGuard } from 'src/auth/jwt-auth.guard';
 import { UserDecoded } from 'src/auth/user.decorator';
-import type { UserReturn } from './users.service';
-import { UserService, InputPassword } from './users.service';
+import type { UserListItem, UserReturn , UserUpdateReturn } from './users.service';
+import { UserService } from './users.service';
 import { SearchUsersDto } from './dto/search-users.dto';
 import { CreateUserDto } from './dto/create-user.dto';
 import { UpdateEmailDto } from './dto/update-email.dto';
 import { UpdateProfileDto } from './dto/update-profile.dto';
+import { UpdatePasswordDto } from './dto/update-password.dto';
 
 @Controller('users')
 export class UserController {
@@ -27,14 +28,14 @@ export class UserController {
 
   @Get(':id')
   @UseGuards(JwtAuthGuard)
-  async getUser(@Param('id') id: string): Promise<UserReturn | null> {
-    return this.userService.user(id);
+  async getUser(@Param('id') id: string, @UserDecoded() requester: User): Promise<UserListItem | null> {
+    return this.userService.userForRequest(id, requester.role);
   }
 
   @Get()
   @UseGuards(JwtAuthGuard)
-  async getUsers(@Param() params: SearchUsersDto): Promise<UserReturn[]> {
-    return this.userService.users(params);
+  async getUsers(@UserDecoded() requester: User, @Param() params: SearchUsersDto): Promise<UserListItem[]> {
+    return this.userService.users(params, requester.role);
   }
 
   @Post()
@@ -48,7 +49,7 @@ export class UserController {
 
   @Delete(':id')
   @UseGuards(JwtAuthGuard)
-  async deleteUser(@Param('id') id: string, @UserDecoded() requestingUser: User): Promise<User | null> {
+  async deleteUser(@Param('id') id: string, @UserDecoded() requestingUser: User): Promise<Pick<UserReturn, 'id'> | null> {
     return this.userService.deleteUser( id , requestingUser);
   }
 
@@ -57,7 +58,7 @@ export class UserController {
   async addUpdateUser(
     @UserDecoded() user: User,
     @Body() updateUser: UpdateProfileDto
-  ): Promise<User | null> {
+  ): Promise<UserUpdateReturn | null> {
     return this.userService.addUpdateUser({
       where: { id: user.id },
       data: updateUser,
@@ -69,7 +70,7 @@ export class UserController {
   async updateEmail(
     @UserDecoded() user: User,
     @Body() updateUser: UpdateEmailDto
-  ): Promise<User | null> {
+  ): Promise<UserReturn | null> {
     return this.userService.updateEmail({
       where: { id: user.id },
       data: updateUser,
@@ -80,8 +81,8 @@ export class UserController {
   @UseGuards(JwtAuthGuard)
   async updatePassword(
     @UserDecoded() user: User,
-    @Body() updatePassword: InputPassword
-  ): Promise<User | null> {
+    @Body() updatePassword: UpdatePasswordDto
+  ): Promise<UserReturn | null> {
     return this.userService.updatePassword({
       where: { id: user.id },
       inputData: updatePassword,

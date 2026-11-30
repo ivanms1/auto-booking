@@ -11,13 +11,16 @@ import Button from '@/components/Button';
 import Input from '@/components/Input';
 import { useUpdatePassword } from '@/services/users';
 
-const changePasswordSchema = z.object({
-  password: z.string().min(6, { message: 'Please enter a valid password' }),
-  newPassword: z.string().min(6, { message: 'Please enter a valid password' }),
-  duplicatePassword: z
-    .string()
-    .min(6, { message: 'Please enter a valid password' }),
-});
+const changePasswordSchema = z
+  .object({
+    password: z.string().min(1, 'Enter your current password'),
+    newPassword: z.string().min(8, 'Use at least 8 characters'),
+    duplicatePassword: z.string().min(8, 'Use at least 8 characters'),
+  })
+  .refine((data) => data.newPassword === data.duplicatePassword, {
+    message: 'Passwords do not match',
+    path: ['duplicatePassword'],
+  });
 
 export type PasswordSchemaType = z.infer<typeof changePasswordSchema>;
 
@@ -80,7 +83,7 @@ const onSubmit: SubmitHandler<PasswordSchemaType> = (data) => {
             className={styles.inputForm}
             id='currentpassword'
             placeholder='Enter Current password'
-            type='string'
+            type='password'
             {...register('password')}
           />
         </div>
@@ -95,7 +98,7 @@ const onSubmit: SubmitHandler<PasswordSchemaType> = (data) => {
             className={styles.inputForm}
             id='newpassword'
             placeholder='Enter new password'
-            type='string'
+            type='password'
             {...register('newPassword')}
           />
         </div>
@@ -110,7 +113,7 @@ const onSubmit: SubmitHandler<PasswordSchemaType> = (data) => {
             className={styles.inputForm}
             id='duplicatePassword'
             placeholder='Confirm new password'
-            type='string'
+            type='password'
             {...register('duplicatePassword')}
           />
         </div>

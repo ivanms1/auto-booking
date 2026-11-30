@@ -13,23 +13,59 @@ import { CloudinaryService } from 'src/cloudinary/cloudinary.service';
 import { PrismaService } from '../prisma.service';
 import type { UpdateEmailDto } from './dto/update-email.dto';
 import type { UpdateProfileDto } from './dto/update-profile.dto';
+import type { UpdatePasswordDto } from './dto/update-password.dto';
 
 export const roundsOfHashing = 10;
+const publicUserSelect = {
+  id: true,
+  name: true,
+} satisfies Prisma.UserSelect;
 
-export interface UserReturn {
-  id: string;
-  name: string;
-  email: string;
-  createdAt: Date | string;
-  updatedAt: Date | string;
-  avatar?: string | null;
-}
+const adminUserSelect = {
+  id: true,
+  name: true,
+  email: true,
+  role: true,
+  createdAt: true,
+  updatedAt: true,
+  avatar: true,
+  location: true,
+  address1: true,
+  address2: true,
+  zipCode: true,
+} satisfies Prisma.UserSelect;
 
-export interface InputPassword {
-  password: string;
-  duplicatePassword: string;
-  newPassword: string;
-}
+type PublicUser = Prisma.UserGetPayload<{
+  select: typeof publicUserSelect;
+}>;
+type AdminUser = Prisma.UserGetPayload<{
+  select: typeof adminUserSelect;
+}>;
+export type UserListItem = PublicUser | AdminUser;
+
+export type UserUpdateReturn = Prisma.UserGetPayload<{
+  select: typeof userResponseSelect;
+}>;
+
+export type UserReturn =
+  Pick<User, 'id' | 'name' | 'email' | 'createdAt' | 'updatedAt' | 'avatar'> &
+  Partial<
+    Pick<User, 'role' | 'location' | 'address1' | 'address2' | 'zipCode'>
+  >;
+
+const userResponseSelect = {
+  id: true,
+  name: true,
+  email: true,
+  createdAt: true,
+  updatedAt: true,
+  role: true,
+  location: true,
+  address1: true,
+  address2: true,
+  zipCode: true,
+  avatar: true,
+} satisfies Prisma.UserSelect;
 
 @Injectable()
 export class UserService {
@@ -53,23 +89,38 @@ export class UserService {
     });
   }
 
-  async users(params: { skip?: number; take?: number }): Promise<UserReturn[]> {
+  async userForRequest(
+  id: string,
+  role: User['role']
+): Promise<PublicUser | AdminUser | null> {
+  if (role === 'ADMIN') {
+    return this.prisma.user.findUnique({
+      where: { id },
+      select: adminUserSelect,
+    });
+  }
+
+  return this.prisma.user.findUnique({
+    where: { id },
+    select: publicUserSelect,
+  });
+}
+
+  async users(params: { skip?: number; take?: number }, role: User['role']): Promise<UserListItem[]> {
     const { skip, take } = params;
+
+    if (role === 'ADMIN') {
     return this.prisma.user.findMany({
       skip,
       take,
-      select: {
-        id: true,
-        name: true,
-        email: true,
-        createdAt: true,
-        updatedAt: true,
-        role: true,
-        avatar: true,
-        zipCode: true,
-        location: true,
-        address1: true,
-      },
+      select: adminUserSelect,
+    });
+  }
+
+    return this.prisma.user.findMany({
+      skip,
+      take,
+      select: publicUserSelect,
     });
   }
 
@@ -112,8 +163,8 @@ export class UserService {
 
   async updatePassword(params: {
     where: Prisma.UserWhereUniqueInput;
-    inputData: InputPassword;
-  }): Promise<User> {
+    inputData: UpdatePasswordDto;
+  }): Promise<UserReturn> {
     const { where, inputData } = params;
     const user = await this.prisma.user.findUnique({ where });
 
@@ -122,7 +173,7 @@ export class UserService {
     }
 
     if (inputData.newPassword !== inputData.duplicatePassword) {
-      throw new Error('Passwords are not equal');
+      throw new BadRequestException('New passwords do not match');
     }
 
     const isPasswordValid = await bcrypt.compare(
@@ -146,18 +197,15 @@ export class UserService {
     return this.prisma.user.update({
       data,
       where,
+      select: userResponseSelect,
     });
   }
 
   async addUpdateUser(params: {
     where: Prisma.UserWhereUniqueInput;
     data: UpdateProfileDto;
-  }): Promise<User> {
+  }): Promise<UserUpdateReturn> {
     const { where, data } = params;
-
-    if (!data.address1 || !data.location || !data.name || !data.zipCode) {
-      throw new Error('Missing Argumengts');
-    }
 
     return this.prisma.user.update({
       where,
@@ -168,15 +216,16 @@ export class UserService {
         zipCode: data.zipCode,
         ...(data.address2 !== undefined && { address2: data.address2 }),
       },
+      select: userResponseSelect,
     });
   }
 
-  async deleteUser(id: string, requestingUser: User): Promise<User> {
+  async deleteUser(id: string, requestingUser: User): Promise<Pick<UserReturn, 'id'>> {
     if (requestingUser.id !== id && requestingUser.role !== 'ADMIN') {
       throw new ForbiddenException('You cannot delete this user');
     }
     try {
-      return await this.prisma.user.delete({ where: { id } });
+      return await this.prisma.user.delete({ where: { id }, select: { id: true } });
     } catch (error) {
       if (
         error instanceof Prisma.PrismaClientKnownRequestError &&
@@ -199,7 +248,7 @@ export class UserService {
   async updateEmail(params: {
     where: Prisma.UserWhereUniqueInput;
     data: UpdateEmailDto;
-  }): Promise<User> {
+  }): Promise<UserReturn> {
     const { where, data } = params;
 
     try {
@@ -208,6 +257,7 @@ export class UserService {
         data: {
           email: data.email.trim().toLowerCase(),
         },
+        select: userResponseSelect,
       });
     } catch (error) {
       if (
@@ -221,7 +271,7 @@ export class UserService {
     }
   }
 
-  async uploadImageToCloudinary(file: Express.Multer.File, user: User) {
+  async uploadImageToCloudinary(file: Express.Multer.File, user: User): Promise<UserReturn> {
     const where: Prisma.UserWhereUniqueInput = { id: user.id };
 
     try {
@@ -233,6 +283,7 @@ export class UserService {
       return await this.prisma.user.update({
         data,
         where,
+        select: userResponseSelect,
       });
     } catch (error) {
       throw new BadRequestException('Invalid file type.');
