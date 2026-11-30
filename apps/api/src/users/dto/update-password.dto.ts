@@ -1,15 +1,15 @@
-import { IsNotEmpty, IsString } from 'class-validator';
+import { MinLength, IsString } from 'class-validator';
 
 export class UpdatePasswordDto {
   @IsString()
-  @IsNotEmpty()
+  @MinLength(8)
   password!: string;
 
   @IsString()
-  @IsNotEmpty()
+  @MinLength(8)
   newPassword!: string;
 
   @IsString()
-  @IsNotEmpty()
+  @MinLength(8)
   duplicatePassword!: string;
 }

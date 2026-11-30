@@ -207,10 +207,6 @@ export class UserService {
   }): Promise<UserUpdateReturn> {
     const { where, data } = params;
 
-    if (!data.address1 || !data.location || !data.name || !data.zipCode) {
-      throw new BadRequestException('Missing required profile fields');
-    }
-
     return this.prisma.user.update({
       where,
       data: {
