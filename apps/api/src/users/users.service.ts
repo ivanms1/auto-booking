@@ -75,19 +75,11 @@ export class UserService {
   ) {}
 
   async user(id: string): Promise<UserReturn | null> {
-    return this.prisma.user.findUnique({
-      where: { id },
-      select: {
-        id: true,
-        name: true,
-        email: true,
-        createdAt: true,
-        updatedAt: true,
-        role: true,
-        avatar: true,
-      },
-    });
-  }
+  return this.prisma.user.findUnique({
+    where: { id },
+    select: userResponseSelect,
+  });
+}
 
   async userForRequest(
   id: string,
