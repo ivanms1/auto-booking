@@ -2,8 +2,6 @@ import type { AxiosRequestConfig } from 'axios';
 import axios from 'axios';
 import { Cookies } from 'react-cookie';
 
-const cookies = new Cookies();
-let token = cookies.get('accessToken') as string;
 
 export interface RequestConfig extends AxiosRequestConfig {
   ignoreGlobalCatch?: boolean;
@@ -15,12 +13,9 @@ export const request = axios.create({
 });
 
 request.interceptors.request.use((config) => {
+  const token = new Cookies().get('accessToken') as string | undefined;
   if (token) {
     config.headers.Authorization = `Bearer ${token}`;
   }
   return config;
 });
-
-export function setToken(newToken: string) {
-  token = newToken;
-}
