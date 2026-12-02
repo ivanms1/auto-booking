@@ -9,12 +9,17 @@ import {
   UseGuards,
   UseInterceptors,
   UploadedFile,
+  BadRequestException,
 } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
 import { type User } from '@prisma/client';
 import { JwtAuthGuard } from 'src/auth/jwt-auth.guard';
 import { UserDecoded } from 'src/auth/user.decorator';
-import type { UserListItem, UserReturn , UserUpdateReturn } from './users.service';
+import type {
+  UserListItem,
+  UserReturn,
+  UserUpdateReturn,
+} from './users.service';
 import { UserService } from './users.service';
 import { SearchUsersDto } from './dto/search-users.dto';
 import { CreateUserDto } from './dto/create-user.dto';
@@ -28,13 +33,19 @@ export class UserController {
 
   @Get(':id')
   @UseGuards(JwtAuthGuard)
-  async getUser(@Param('id') id: string, @UserDecoded() requester: User): Promise<UserListItem | null> {
+  async getUser(
+    @Param('id') id: string,
+    @UserDecoded() requester: User
+  ): Promise<UserListItem | null> {
     return this.userService.userForRequest(id, requester.role);
   }
 
   @Get()
   @UseGuards(JwtAuthGuard)
-  async getUsers(@UserDecoded() requester: User, @Param() params: SearchUsersDto): Promise<UserListItem[]> {
+  async getUsers(
+    @UserDecoded() requester: User,
+    @Param() params: SearchUsersDto
+  ): Promise<UserListItem[]> {
     return this.userService.users(params, requester.role);
   }
 
@@ -49,8 +60,11 @@ export class UserController {
 
   @Delete(':id')
   @UseGuards(JwtAuthGuard)
-  async deleteUser(@Param('id') id: string, @UserDecoded() requestingUser: User): Promise<Pick<UserReturn, 'id'> | null> {
-    return this.userService.deleteUser( id , requestingUser);
+  async deleteUser(
+    @Param('id') id: string,
+    @UserDecoded() requestingUser: User
+  ): Promise<Pick<UserReturn, 'id'> | null> {
+    return this.userService.deleteUser(id, requestingUser);
   }
 
   @Put('update')
@@ -91,12 +105,33 @@ export class UserController {
 
   @Post('upload-image')
   @UseGuards(JwtAuthGuard)
-  @UseInterceptors(FileInterceptor('file'))
+  @UseInterceptors(
+    FileInterceptor('file', {
+      limits: { fileSize: 5 * 1024 * 1024 },
+      fileFilter: (_request, file, callback) => {
+        const allowedMimeTypes = ['image/jpeg', 'image/png', 'image/webp'];
+
+        if (!allowedMimeTypes.includes(file.mimetype)) {
+          callback(
+            new BadRequestException(
+              'Only JPEG, PNG, and WebP images are allowed.'
+            ),
+            false
+          );
+          return;
+        }
+
+        callback(null, true);
+      },
+    })
+  )
   async uploadImage(
     @UserDecoded() user: User,
-    @UploadedFile()
-    file: Express.Multer.File,
+    @UploadedFile() file: Express.Multer.File | undefined
   ) {
+    if (!file) {
+      throw new BadRequestException('No file was uploaded.');
+    }
     return this.userService.uploadImageToCloudinary(file, user);
   }
 }
