@@ -24,7 +24,9 @@ const generalSettingsSchema = z
     path: ['zip'],
   });
 
-export type UpdateSchemaType = z.infer<typeof generalSettingsSchema>;
+export type UpdateSchemaType = z.output<typeof generalSettingsSchema>;
+type UpdateSchemaInput = z.input<typeof generalSettingsSchema>;
+
 const sortedCountries = countriesData.sort((a, b) =>
   a.name.common.localeCompare(b.name.common)
 );
@@ -35,7 +37,7 @@ function BasicInformationForm() {
     register,
     handleSubmit,
     formState: { errors },
-  } = useForm<UpdateSchemaType>({
+  } = useForm<UpdateSchemaInput, unknown, UpdateSchemaType>({
     resolver: zodResolver(generalSettingsSchema),
   });
 

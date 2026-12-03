@@ -8,8 +8,6 @@ import routerPath from '@/router/routes';
 import '@mantine/core/styles.css';
 import '@mantine/notifications/styles.css';
 
-
-
 const queryClient = new QueryClient({
   defaultOptions: {
     queries: {
@@ -25,12 +23,8 @@ function App() {
     <QueryClientProvider client={queryClient}>
       <CookiesProvider defaultSetOptions={{ path: '/' }}>
         <MantineProvider>
-        <Notifications autoClose={TOAST_AUTOCLOSE} position="top-center" />
-          <RouterProvider
-            fallbackElement={<p>Initial Load...</p>}
-            router={routerPath}
-
-          />
+          <Notifications autoClose={TOAST_AUTOCLOSE} position='top-center' />
+          <RouterProvider router={routerPath} />
         </MantineProvider>
       </CookiesProvider>
     </QueryClientProvider>

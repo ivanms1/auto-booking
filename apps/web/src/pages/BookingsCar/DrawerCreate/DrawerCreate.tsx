@@ -19,8 +19,10 @@ const bookingSchema = z
   .object({
     title: z
       .string({
-        required_error: 'Name is required',
-        invalid_type_error: 'Name must be a string',
+        error: (issue) =>
+          issue.input === undefined
+            ? 'Name is required'
+            : 'Name must be a string',
       })
       .min(5, { message: 'Title must be 5 or more characters long' })
       .refine(
@@ -215,7 +217,11 @@ function DrawerCreate({
             {errors.description?.message ? (
               <p className={styles.errorAlert}>{errors.description.message}</p>
             ) : null}
-            <Button className={styles.submitButton} disabled={bookingMutation.isPending} type='submit'>
+            <Button
+              className={styles.submitButton}
+              disabled={bookingMutation.isPending}
+              type='submit'
+            >
               Submit
             </Button>
           </form>

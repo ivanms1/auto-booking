@@ -13,15 +13,22 @@
   },
   "devDependencies": {
     "prettier": "^3.2.5",
-    "turbo": "latest",
-    "vite-tsconfig-paths": "^4.3.2"
+    "turbo": "latest"
   },
   "engines": {
-    "node": ">=18"
+    "node": ">=24 <25"
   },
   "packageManager": "npm@9.8.0",
   "workspaces": [
     "apps/*",
     "packages/*"
-  ]
+  ],
+  "allowScripts": {
+    "@prisma/client@5.12.1": true,
+    "@prisma/engines@5.12.1": true,
+    "prisma@5.12.1": true,
+    "esbuild@0.20.2": true,
+    "fsevents@2.3.3": true,
+    "bcrypt@6.0.0": true
+  }
 }

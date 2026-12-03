@@ -17,8 +17,10 @@ const bookingSchema = z
   .object({
     title: z
       .string({
-        required_error: 'Name is required',
-        invalid_type_error: 'Name must be a string',
+        error: (issue) =>
+          issue.input === undefined
+            ? 'Name is required'
+            : 'Name must be a string',
       })
       .min(5, { message: 'Title must be 5 or more characters long' })
       .refine(
@@ -51,7 +53,7 @@ const bookingSchema = z
       .refine((value) => /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(value), {
         message: 'The date and time must be in the format YYYY-MM-DDTHH:MM',
       }),
-    bookingValue:   z.string().min(1, 'Select a room for booking'),
+    bookingValue: z.string().min(1, 'Select a room for booking'),
     description: z.string(),
   })
   .refine(
@@ -121,7 +123,6 @@ function DrawerCreate({
       },
     });
   };
-
 
   return (
     <Drawer onClose={onClose} opened={opened} position='right' size='60%'>
@@ -209,7 +210,11 @@ function DrawerCreate({
             {errors.description?.message ? (
               <p className={styles.errorAlert}>{errors.description.message}</p>
             ) : null}
-            <Button className={styles.submitButton} disabled={bookingMutation.isPending} type='submit'>
+            <Button
+              className={styles.submitButton}
+              disabled={bookingMutation.isPending}
+              type='submit'
+            >
               Submit
             </Button>
           </form>
@@ -220,4 +225,3 @@ function DrawerCreate({
 }
 
 export default DrawerCreate;
-
