@@ -9,7 +9,10 @@ import routerPath from '@/router/routes';
 import '@mantine/core/styles.css';
 import '@mantine/notifications/styles.css';
 import { request } from '@/utils/request';
-import { notifySessionChange, subscribeToSessionChanges } from '@/utils/authSession';
+import {
+  notifySessionChange,
+  subscribeToSessionChanges,
+} from '@/utils/authSession';
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -79,10 +82,7 @@ function App() {
       <CookiesProvider defaultSetOptions={{ path: '/' }}>
         <MantineProvider>
           <Notifications autoClose={TOAST_AUTOCLOSE} position='top-center' />
-          <RouterProvider
-            fallbackElement={<p>Initial Load...</p>}
-            router={routerPath}
-          />
+          <RouterProvider router={routerPath} />
         </MantineProvider>
       </CookiesProvider>
     </QueryClientProvider>
