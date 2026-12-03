@@ -82,8 +82,6 @@ function BasicInformationForm() {
           void queryClient.invalidateQueries({
             queryKey: [QUERY_KEYS.USERS],
           });
-          reset()
-
 
           notifications.show({
             title: 'Success',

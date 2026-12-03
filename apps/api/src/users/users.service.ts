@@ -47,8 +47,10 @@ export type UserUpdateReturn = Prisma.UserGetPayload<{
   select: typeof userResponseSelect;
 }>;
 
-export type UserReturn =
-  Pick<User, 'id' | 'name' | 'email' | 'createdAt' | 'updatedAt' | 'avatar'> &
+export type UserReturn = Pick<
+  User,
+  'id' | 'name' | 'email' | 'createdAt' | 'updatedAt' | 'avatar'
+> &
   Partial<
     Pick<User, 'role' | 'location' | 'address1' | 'address2' | 'zipCode'>
   >;
@@ -75,39 +77,42 @@ export class UserService {
   ) {}
 
   async user(id: string): Promise<UserReturn | null> {
-  return this.prisma.user.findUnique({
-    where: { id },
-    select: userResponseSelect,
-  });
-}
-
-  async userForRequest(
-  id: string,
-  role: User['role']
-): Promise<PublicUser | AdminUser | null> {
-  if (role === 'ADMIN') {
     return this.prisma.user.findUnique({
       where: { id },
-      select: adminUserSelect,
+      select: userResponseSelect,
     });
   }
 
-  return this.prisma.user.findUnique({
-    where: { id },
-    select: publicUserSelect,
-  });
-}
+  async userForRequest(
+    id: string,
+    role: User['role']
+  ): Promise<PublicUser | AdminUser | null> {
+    if (role === 'ADMIN') {
+      return this.prisma.user.findUnique({
+        where: { id },
+        select: adminUserSelect,
+      });
+    }
 
-  async users(params: { skip?: number; take?: number }, role: User['role']): Promise<UserListItem[]> {
+    return this.prisma.user.findUnique({
+      where: { id },
+      select: publicUserSelect,
+    });
+  }
+
+  async users(
+    params: { skip?: number; take?: number },
+    role: User['role']
+  ): Promise<UserListItem[]> {
     const { skip, take } = params;
 
     if (role === 'ADMIN') {
-    return this.prisma.user.findMany({
-      skip,
-      take,
-      select: adminUserSelect,
-    });
-  }
+      return this.prisma.user.findMany({
+        skip,
+        take,
+        select: adminUserSelect,
+      });
+    }
 
     return this.prisma.user.findMany({
       skip,
@@ -212,12 +217,18 @@ export class UserService {
     });
   }
 
-  async deleteUser(id: string, requestingUser: User): Promise<Pick<UserReturn, 'id'>> {
+  async deleteUser(
+    id: string,
+    requestingUser: User
+  ): Promise<Pick<UserReturn, 'id'>> {
     if (requestingUser.id !== id && requestingUser.role !== 'ADMIN') {
       throw new ForbiddenException('You cannot delete this user');
     }
     try {
-      return await this.prisma.user.delete({ where: { id }, select: { id: true } });
+      return await this.prisma.user.delete({
+        where: { id },
+        select: { id: true },
+      });
     } catch (error) {
       if (
         error instanceof Prisma.PrismaClientKnownRequestError &&
@@ -263,7 +274,10 @@ export class UserService {
     }
   }
 
-  async uploadImageToCloudinary(file: Express.Multer.File, user: User): Promise<UserReturn> {
+  async uploadImageToCloudinary(
+    file: Express.Multer.File,
+    user: User
+  ): Promise<UserReturn> {
     const where: Prisma.UserWhereUniqueInput = { id: user.id };
 
     try {
