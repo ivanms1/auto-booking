@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import type { SubmitHandler } from 'react-hook-form';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -10,46 +10,79 @@ import Input from '@/components/Input';
 import Button from '@/components/Button';
 import countriesData from '@/assets/json/countries.json';
 import { useUpdateUser } from '@/services/users';
+import useGetCurrentUser from '@/hooks/useGetCurrentUser';
+import { QUERY_KEYS } from '@/services/queryKeys';
 
-const generalSettingsSchema = z
-  .object({
-    name: z.string(),
-    location: z.string(),
-    address1: z.string(),
-    address2: z.string(),
-    zipCode: z.string().transform((val) => Number(val)),
-  })
-  .refine((data) => !isNaN(data.zipCode), {
-    message: 'Zip must be a number',
-    path: ['zip'],
-  });
+const generalSettingsSchema = z.object({
+  name: z.string().trim().min(1, 'Name is required'),
+  location: z.string().min(1, 'Select a country'),
+  address1: z.string().trim().min(1, 'Address is required'),
+  address2: z.string(),
+  zipCode: z
+    .string()
+    .trim()
+    .min(1, 'Zip code is required')
+    .regex(/^\d+$/, 'Zip code must contain digits')
+    .transform(Number)
+    .refine((value) => Number.isSafeInteger(value) && value > 0, {
+      message: 'Enter a valid zip code',
+    }),
+});
 
-export type UpdateSchemaType = z.infer<typeof generalSettingsSchema>;
+type BasicInformationFormInput = z.input<typeof generalSettingsSchema>;
+
+export type UpdateSchemaType = z.output<typeof generalSettingsSchema>;
+
 const sortedCountries = countriesData.sort((a, b) =>
   a.name.common.localeCompare(b.name.common)
 );
 
 function BasicInformationForm() {
+  const { user } = useGetCurrentUser();
+
   const {
     reset,
     register,
     handleSubmit,
     formState: { errors },
-  } = useForm<UpdateSchemaType>({
+  } = useForm<BasicInformationFormInput, unknown, UpdateSchemaType>({
     resolver: zodResolver(generalSettingsSchema),
+    defaultValues: {
+      name: '',
+      location: '',
+      address1: '',
+      address2: '',
+      zipCode: '',
+    },
   });
+
+  useEffect(() => {
+    if (!user) return;
+
+    reset({
+      name: user.name,
+      location: user.location ?? '',
+      address1: user.address1 ?? '',
+      address2: user.address2 ?? '',
+      zipCode: user.zipCode === null ? '' : String(user.zipCode),
+    });
+  }, [user, reset]);
 
   const userMutationUpdate = useUpdateUser();
   const queryClient = useQueryClient();
 
   const onSubmit: SubmitHandler<UpdateSchemaType> = (data) => {
-
     userMutationUpdate.mutate(
       { data },
       {
         onSuccess: () => {
-          reset();
-          void queryClient.invalidateQueries({ queryKey: ['users'] });
+          void queryClient.invalidateQueries({
+            queryKey: [QUERY_KEYS.AUTHUSER],
+          });
+          void queryClient.invalidateQueries({
+            queryKey: [QUERY_KEYS.USERS],
+          });
+
           notifications.show({
             title: 'Success',
             message: 'Successful update',
@@ -103,7 +136,7 @@ function BasicInformationForm() {
             id='location'
             {...register('location')}
           >
-            <option disabled>Select Country</option>
+            <option value=''>Select Country</option>
             {sortedCountries.map((country) => (
               <option key={country.name.official} value={country.name.common}>
                 {country.name.common}

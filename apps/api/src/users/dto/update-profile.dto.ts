@@ -20,7 +20,7 @@ export class UpdateProfileDto {
   address1!: string;
 
   @IsInt()
-  @Min(0)
+  @Min(1)
   zipCode!: number;
 
   @IsOptional()

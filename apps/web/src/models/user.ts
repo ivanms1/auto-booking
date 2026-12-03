@@ -7,10 +7,10 @@ export interface User {
   password: string;
   bookings: Booking[];
   createdAt: string;
-  location?: string;
-  address1?: string;
+  location?: string | null;
+  address1?: string | null;
   address2?: string;
-  zipCode:  number;
+  zipCode:  number | null;
   avatar: string;
   role: 'USER' | 'ADMIN'
 }
