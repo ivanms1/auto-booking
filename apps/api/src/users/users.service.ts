@@ -5,6 +5,8 @@ import {
   UnauthorizedException,
   BadRequestException,
   ForbiddenException,
+  Logger,
+  InternalServerErrorException,
 } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import type { User } from '@prisma/client';
@@ -73,7 +75,8 @@ const userResponseSelect = {
 export class UserService {
   constructor(
     private prisma: PrismaService,
-    private cloudinary: CloudinaryService
+    private cloudinary: CloudinaryService,
+    private readonly logger = new Logger(UserService.name)
   ) {}
 
   async user(id: string): Promise<UserReturn | null> {
@@ -288,7 +291,42 @@ export class UserService {
   ): Promise<UserReturn> {
     const where: Prisma.UserWhereUniqueInput = { id: user.id };
 
-    const response = await this.cloudinary.uploadImage(file);
+    const response = await this.cloudinary
+      .uploadImage(file)
+      .catch((error: unknown) => {
+        const httpCode =
+          typeof error === 'object' &&
+          error !== null &&
+          'http_code' in error &&
+          typeof error.http_code === 'number'
+            ? error.http_code
+            : undefined;
+
+        if (httpCode === 400) {
+          throw new BadRequestException('Invalid image file');
+        }
+
+        let details: string;
+
+        if (error instanceof Error) {
+          details = error.message;
+        } else if (
+          typeof error === 'object' &&
+          error !== null &&
+          'message' in error &&
+          typeof error.message === 'string'
+        ) {
+          details = error.message;
+        } else {
+          details = String(error);
+        }
+
+        this.logger.error(
+          `Cloudinary image upload failed (HTTP ${httpCode ?? 'unknown'}): ${details}`
+        );
+        throw new InternalServerErrorException('Image upload failed');
+      });
+
     const data: Prisma.UserUpdateInput = {
       avatar: String(response.secure_url),
     };
