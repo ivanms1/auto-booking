@@ -18,7 +18,10 @@ import { AuthModule } from './auth/auth.module';
       rootPath: join(__dirname, '../../web', 'dist'),
     }),
     AuthModule,
-    ThrottlerModule.forRoot([{ ttl: 60_000, limit: 5 }]),
+    ThrottlerModule.forRoot({
+      throttlers: [{ ttl: 60_000, limit: 10 }],
+      errorMessage: 'Too many attempts. Please wait before trying again.',
+    }),
   ],
 })
 export class AppModule {}
