@@ -11,7 +11,7 @@ import { useLogin } from '@/services/login';
 import Input from '@/components/Input';
 import Button from '@/components/Button';
 import useGetCurrentUser from '@/hooks/useGetCurrentUser';
-import { setToken } from '@/utils/request';
+import { notifySessionChange } from '@/utils/authSession';
 
 const loginSchema = z.object({
   email: z.string().email('This is not a valid email'),
@@ -44,9 +44,12 @@ function Login() {
   const onSubmit: SubmitHandler<LoginSchemaType> = (data: LoginSchemaType) => {
     loginMutation.mutate(data, {
       onSuccess: (successData) => {
-        setCookie('accessToken', successData.accessToken);
+        setCookie('accessToken', successData.accessToken, {
+          path: '/',
+          maxAge: 60 * 60 * 24,
+        });
+        notifySessionChange();
         navigate('/');
-        setToken(successData.accessToken);
         notifications.show({
           title: 'Success',
           message: 'Login Success',

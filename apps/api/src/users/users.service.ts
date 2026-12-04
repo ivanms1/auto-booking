@@ -2,7 +2,6 @@ import {
   ConflictException,
   Injectable,
   NotFoundException,
-  UnauthorizedException,
   BadRequestException,
   ForbiddenException,
   Logger,
@@ -182,7 +181,7 @@ export class UserService {
     );
 
     if (!isPasswordValid) {
-      throw new UnauthorizedException('Invalid password');
+      throw new BadRequestException('Current password is incorrect');
     }
 
     if (typeof inputData.newPassword === 'string') {
