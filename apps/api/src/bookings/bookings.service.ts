@@ -281,8 +281,11 @@ export class BookingService {
 
   async createBooking(data: CreateInput, user: User): Promise<Booking> {
     const { roomId, carId, startDate, endDate, ...rest } = data;
-    const selectedCarId = carId?.trim() || undefined;
-    const selectedRoomId = roomId?.trim() || undefined;
+    const trimmedCarId = carId?.trim();
+    const selectedCarId = trimmedCarId === '' ? undefined : trimmedCarId;
+
+    const trimmedRoomId = roomId?.trim();
+    const selectedRoomId = trimmedRoomId === '' ? undefined : trimmedRoomId;
 
     if (Boolean(selectedCarId) === Boolean(selectedRoomId)) {
       throw new BadRequestException('Select exactly one car or room');
@@ -372,17 +375,13 @@ export class BookingService {
       });
     }
 
-    const createData: UpdateBookingDto = {
-      ...rest,
-      startDate,
-      endDate,
-    };
-
     const status = booking.status === 'APPROVED' ? 'PENDING' : booking.status;
 
     return this.prisma.booking.update({
       data: {
-        ...createData,
+        ...rest,
+        startDate,
+        endDate,
         status,
       },
       where,

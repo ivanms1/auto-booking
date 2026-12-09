@@ -285,7 +285,7 @@ export class UserService {
         where,
         select: userResponseSelect,
       });
-    } catch (error) {
+    } catch {
       throw new BadRequestException('Invalid file type.');
     }
   }

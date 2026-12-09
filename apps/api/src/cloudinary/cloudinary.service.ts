@@ -1,7 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import type { UploadApiErrorResponse, UploadApiResponse} from 'cloudinary';
 import { v2 } from 'cloudinary';
-import toStream = require('buffer-to-stream');
+import toStream from 'buffer-to-stream';
 
 @Injectable()
 export class CloudinaryService {

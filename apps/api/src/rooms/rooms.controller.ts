@@ -1,5 +1,5 @@
 import { Controller, Get, Param, Body, Delete, Post, Put, UseGuards } from '@nestjs/common';
-import { type Room, User } from '@prisma/client';
+import type { User, Room } from '@prisma/client';
 import { JwtAuthGuard } from 'src/auth/jwt-auth.guard';
 import { UserDecoded } from 'src/auth/user.decorator';
 import { RoomService } from './rooms.service';
