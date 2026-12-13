@@ -6,8 +6,8 @@ import { Popover } from '@mantine/core';
 import styles from './Navbar.module.css';
 import Bell from '@/assets/svg/bell.svg?react';
 import ProfilePicture from '@/assets/svg/27716.svg?react';
-import { setToken } from '@/utils/request';
 import useGetCurrentUser from '@/hooks/useGetCurrentUser';
+import { notifySessionChange } from '@/utils/authSession';
 
 function Navbar() {
   const navigate = useNavigate();
@@ -24,8 +24,8 @@ function Navbar() {
 
   function logout() {
     removeCookie('accessToken');
+    notifySessionChange();
     queryClient.clear();
-    setToken('');
     navigate('/login');
   }
 

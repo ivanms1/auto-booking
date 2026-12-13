@@ -2,9 +2,10 @@ import {
   ConflictException,
   Injectable,
   NotFoundException,
-  UnauthorizedException,
   BadRequestException,
   ForbiddenException,
+  Logger,
+  InternalServerErrorException,
 } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import type { User } from '@prisma/client';
@@ -47,8 +48,10 @@ export type UserUpdateReturn = Prisma.UserGetPayload<{
   select: typeof userResponseSelect;
 }>;
 
-export type UserReturn =
-  Pick<User, 'id' | 'name' | 'email' | 'createdAt' | 'updatedAt' | 'avatar'> &
+export type UserReturn = Pick<
+  User,
+  'id' | 'name' | 'email' | 'createdAt' | 'updatedAt' | 'avatar'
+> &
   Partial<
     Pick<User, 'role' | 'location' | 'address1' | 'address2' | 'zipCode'>
   >;
@@ -69,6 +72,8 @@ const userResponseSelect = {
 
 @Injectable()
 export class UserService {
+  private readonly logger = new Logger(UserService.name);
+
   constructor(
     private prisma: PrismaService,
     private cloudinary: CloudinaryService
@@ -77,45 +82,40 @@ export class UserService {
   async user(id: string): Promise<UserReturn | null> {
     return this.prisma.user.findUnique({
       where: { id },
-      select: {
-        id: true,
-        name: true,
-        email: true,
-        createdAt: true,
-        updatedAt: true,
-        role: true,
-        avatar: true,
-      },
+      select: userResponseSelect,
     });
   }
 
   async userForRequest(
-  id: string,
-  role: User['role']
-): Promise<PublicUser | AdminUser | null> {
-  if (role === 'ADMIN') {
+    id: string,
+    role: User['role']
+  ): Promise<PublicUser | AdminUser | null> {
+    if (role === 'ADMIN') {
+      return this.prisma.user.findUnique({
+        where: { id },
+        select: adminUserSelect,
+      });
+    }
+
     return this.prisma.user.findUnique({
       where: { id },
-      select: adminUserSelect,
+      select: publicUserSelect,
     });
   }
 
-  return this.prisma.user.findUnique({
-    where: { id },
-    select: publicUserSelect,
-  });
-}
-
-  async users(params: { skip?: number; take?: number }, role: User['role']): Promise<UserListItem[]> {
+  async users(
+    params: { skip?: number; take?: number },
+    role: User['role']
+  ): Promise<UserListItem[]> {
     const { skip, take } = params;
 
     if (role === 'ADMIN') {
-    return this.prisma.user.findMany({
-      skip,
-      take,
-      select: adminUserSelect,
-    });
-  }
+      return this.prisma.user.findMany({
+        skip,
+        take,
+        select: adminUserSelect,
+      });
+    }
 
     return this.prisma.user.findMany({
       skip,
@@ -182,7 +182,7 @@ export class UserService {
     );
 
     if (!isPasswordValid) {
-      throw new UnauthorizedException('Invalid password');
+      throw new BadRequestException('Current password is incorrect');
     }
 
     if (typeof inputData.newPassword === 'string') {
@@ -220,12 +220,18 @@ export class UserService {
     });
   }
 
-  async deleteUser(id: string, requestingUser: User): Promise<Pick<UserReturn, 'id'>> {
+  async deleteUser(
+    id: string,
+    requestingUser: User
+  ): Promise<Pick<UserReturn, 'id'>> {
     if (requestingUser.id !== id && requestingUser.role !== 'ADMIN') {
       throw new ForbiddenException('You cannot delete this user');
     }
     try {
-      return await this.prisma.user.delete({ where: { id }, select: { id: true } });
+      return await this.prisma.user.delete({
+        where: { id },
+        select: { id: true },
+      });
     } catch (error) {
       if (
         error instanceof Prisma.PrismaClientKnownRequestError &&
@@ -271,22 +277,59 @@ export class UserService {
     }
   }
 
-  async uploadImageToCloudinary(file: Express.Multer.File, user: User): Promise<UserReturn> {
+  async uploadImageToCloudinary(
+    file: Express.Multer.File,
+    user: User
+  ): Promise<UserReturn> {
     const where: Prisma.UserWhereUniqueInput = { id: user.id };
 
-    try {
-      const response = await this.cloudinary.uploadImage(file);
-      const data: Prisma.UserUpdateInput = {
-        avatar: String(response.secure_url),
-      };
+    const response = await this.cloudinary
+      .uploadImage(file)
+      .catch((error: unknown) => {
+        const httpCode =
+          typeof error === 'object' &&
+          error !== null &&
+          'http_code' in error &&
+          typeof error.http_code === 'number'
+            ? error.http_code
+            : undefined;
 
-      return await this.prisma.user.update({
-        data,
-        where,
-        select: userResponseSelect,
+        if (httpCode === 400) {
+          throw new BadRequestException('Invalid image file');
+        }
+
+        let details: string;
+
+        if (error instanceof Error) {
+          details = error.message;
+        } else if (
+          typeof error === 'object' &&
+          error !== null &&
+          'message' in error &&
+          typeof error.message === 'string'
+        ) {
+          details = error.message;
+        } else {
+          details = String(error);
+        }
+
+        const httpCodeLabel =
+          httpCode === undefined ? 'unknown' : String(httpCode);
+
+        this.logger.error(
+          `Cloudinary image upload failed (HTTP ${httpCodeLabel}): ${details}`
+        );
+        throw new InternalServerErrorException('Image upload failed');
       });
-    } catch {
-      throw new BadRequestException('Invalid file type.');
-    }
+
+    const data: Prisma.UserUpdateInput = {
+      avatar: String(response.secure_url),
+    };
+
+    return this.prisma.user.update({
+      data,
+      where,
+      select: userResponseSelect,
+    });
   }
 }
