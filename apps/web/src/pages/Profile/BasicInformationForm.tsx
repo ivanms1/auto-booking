@@ -25,7 +25,7 @@ const generalSettingsSchema = z.object({
     .regex(/^\d+$/, 'Zip code must contain digits')
     .transform(Number)
     .refine((value) => Number.isSafeInteger(value) && value > 0, {
-      message: 'Enter a valid zip code',
+      error: 'Enter a valid zip code',
     }),
 });
 
@@ -33,12 +33,6 @@ type BasicInformationFormInput = z.input<typeof generalSettingsSchema>;
 
 export type UpdateSchemaType = z.output<typeof generalSettingsSchema>;
 
-<<<<<<< HEAD
-export type UpdateSchemaType = z.output<typeof generalSettingsSchema>;
-type UpdateSchemaInput = z.input<typeof generalSettingsSchema>;
-
-=======
->>>>>>> origin/main
 const sortedCountries = countriesData.sort((a, b) =>
   a.name.common.localeCompare(b.name.common)
 );
@@ -51,11 +45,7 @@ function BasicInformationForm() {
     register,
     handleSubmit,
     formState: { errors },
-<<<<<<< HEAD
-  } = useForm<UpdateSchemaInput, unknown, UpdateSchemaType>({
-=======
   } = useForm<BasicInformationFormInput, unknown, UpdateSchemaType>({
->>>>>>> origin/main
     resolver: zodResolver(generalSettingsSchema),
     defaultValues: {
       name: '',
@@ -100,9 +90,7 @@ function BasicInformationForm() {
           });
         },
         onError: (error) => {
-          const errorMessage = error.response?.data.message
-            ? error.response.data.message
-            : 'Unnown Error';
+          const errorMessage = error.response?.data.message ?? 'Unknown Error';
           notifications.show({
             title: 'Error',
             message: errorMessage ? errorMessage : 'Error',
