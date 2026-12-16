@@ -1,4 +1,5 @@
-import { join } from 'node:path';
+import { resolve } from 'node:path';
+import { existsSync } from 'node:fs';
 import { Module } from '@nestjs/common';
 import { ServeStaticModule } from '@nestjs/serve-static';
 import { ThrottlerModule } from '@nestjs/throttler';
@@ -8,6 +9,18 @@ import { RoomModule } from './rooms/rooms.module';
 import { CarModule } from './cars/cars.module';
 import { AuthModule } from './auth/auth.module';
 
+const webDistPath = process.env.WEB_DIST_PATH;
+
+if (!webDistPath) {
+  throw new Error('WEB_DIST_PATH must be set to the web build directory.');
+}
+
+const resolvedWebDistPath = resolve(webDistPath);
+
+if (!existsSync(resolvedWebDistPath)) {
+  throw new Error('WEB_DIST_PATH does not point to an existing directory.');
+}
+
 @Module({
   imports: [
     UsersModule,
@@ -15,7 +28,7 @@ import { AuthModule } from './auth/auth.module';
     RoomModule,
     CarModule,
     ServeStaticModule.forRoot({
-      rootPath: join(__dirname, '../../web', 'dist'),
+      rootPath: resolvedWebDistPath,
     }),
     AuthModule,
     ThrottlerModule.forRoot({
