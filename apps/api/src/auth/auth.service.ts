@@ -2,7 +2,7 @@ import { Injectable, UnauthorizedException } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import * as bcrypt from 'bcrypt';
 import { PrismaService } from '../prisma.service';
-import type { AuthEntity } from './entity/auth.entity';
+import { AuthEntity } from './entity/auth.entity';
 
 @Injectable()
 export class AuthService {
@@ -26,8 +26,8 @@ export class AuthService {
     if (!user || !isPasswordValid) {
       throw new UnauthorizedException('Invalid email or password');
     }
-    return {
-      accessToken: this.jwtService.sign({ userId: user.id }),
-    };
+    const auth = new AuthEntity();
+    auth.accessToken = this.jwtService.sign({ userId: user.id });
+    return auth;
   }
 }

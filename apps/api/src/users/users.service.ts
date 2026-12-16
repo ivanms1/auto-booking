@@ -72,10 +72,11 @@ const userResponseSelect = {
 
 @Injectable()
 export class UserService {
+  private readonly logger = new Logger(UserService.name);
+
   constructor(
     private prisma: PrismaService,
-    private cloudinary: CloudinaryService,
-    private readonly logger = new Logger(UserService.name)
+    private cloudinary: CloudinaryService
   ) {}
 
   async user(id: string): Promise<UserReturn | null> {
@@ -312,8 +313,11 @@ export class UserService {
           details = String(error);
         }
 
+        const httpCodeLabel =
+          httpCode === undefined ? 'unknown' : String(httpCode);
+
         this.logger.error(
-          `Cloudinary image upload failed (HTTP ${httpCode ?? 'unknown'}): ${details}`
+          `Cloudinary image upload failed (HTTP ${httpCodeLabel}): ${details}`
         );
         throw new InternalServerErrorException('Image upload failed');
       });

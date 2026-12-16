@@ -25,7 +25,7 @@ const generalSettingsSchema = z.object({
     .regex(/^\d+$/, 'Zip code must contain digits')
     .transform(Number)
     .refine((value) => Number.isSafeInteger(value) && value > 0, {
-      message: 'Enter a valid zip code',
+      error: 'Enter a valid zip code',
     }),
 });
 
@@ -90,9 +90,7 @@ function BasicInformationForm() {
           });
         },
         onError: (error) => {
-          const errorMessage = error.response?.data.message
-            ? error.response.data.message
-            : 'Unnown Error';
+          const errorMessage = error.response?.data.message ?? 'Unknown Error';
           notifications.show({
             title: 'Error',
             message: errorMessage ? errorMessage : 'Error',

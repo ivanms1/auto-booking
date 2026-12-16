@@ -7,9 +7,13 @@ import { UserService } from 'src/users/users.service';
 @Injectable()
 export class JwtStrategy extends PassportStrategy(Strategy, 'jwt') {
   constructor(private userService: UserService) {
+    const secretOrKey: string | undefined = process.env.jwtSecret;
+    if (!secretOrKey) {
+      throw new Error('Missing jwtSecret environment variable');
+    }
     super({
       jwtFromRequest: ExtractJwt.fromAuthHeaderAsBearerToken(),
-      secretOrKey: process.env.jwtSecret,
+      secretOrKey,
     });
   }
 
