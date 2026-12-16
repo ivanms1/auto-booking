@@ -22,7 +22,7 @@ const editBookingSchema = z
     startDate: z
       .string()
       .refine((value) => /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(value), {
-        message: 'The date and time must be in the format YYYY-MM-DDTHH:MM',
+        error: 'The date and time must be in the format YYYY-MM-DDTHH:MM',
       })
       .refine(
         (value) => {
@@ -31,14 +31,14 @@ const editBookingSchema = z
           return selectedDate >= currentDate;
         },
         {
-          message:
+          error:
             'The date and time cannot be earlier than the current datetime',
         }
       ),
     endDate: z
       .string()
       .refine((value) => /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(value), {
-        message: 'The date and time must be in the format YYYY-MM-DDTHH:MM',
+        error: 'The date and time must be in the format YYYY-MM-DDTHH:MM',
       }),
     description: z.string(),
   })
@@ -50,7 +50,7 @@ const editBookingSchema = z
       return endDate >= startDate;
     },
     {
-      message: 'The end date cannot be earlier than the start date',
+      error: 'The end date cannot be earlier than the start date',
       path: ['endDate'],
     }
   );
@@ -62,7 +62,7 @@ function BookingDrawer({
   onClose,
   carData,
   roomData,
-  users
+  users,
 }: {
   selectedBooking: Booking | null;
   onClose: () => void;
@@ -82,7 +82,6 @@ function BookingDrawer({
   const bookingMutationUpdate = useUpdateBooking();
   const queryClient = useQueryClient();
   const [editOpen, setEditOpen] = useState(false);
-  
 
   function onDelete(id: string) {
     bookingMutationDelete.mutate(
@@ -118,7 +117,7 @@ function BookingDrawer({
   }, [reset, selectedBooking]);
 
   const onSubmit: SubmitHandler<BookingUpdateSchemaType> = (data) => {
-    const id = selectedBooking?.id ? selectedBooking.id : '';
+    const id = selectedBooking?.id ?? '';
 
     const newObject = {
       startDate: new Date(data.startDate),
@@ -137,11 +136,10 @@ function BookingDrawer({
             message: 'Successful booking update',
             color: 'green',
           });
+          onCloseDrawer();
         },
         onError: (error) => {
-          const errorMessage = error.response?.data.message
-            ? error.response.data.message
-            : 'Unnown Error';
+          const errorMessage = error.response?.data.message ?? 'Unnown Error';
           notifications.show({
             title: 'Error',
             message: errorMessage,
@@ -158,15 +156,16 @@ function BookingDrawer({
   }
 
   const option = selectedBooking?.roomId
-  ? roomData?.find((room) => room.id === selectedBooking.roomId)?.name
-  : carData?.find((car) => car.id === selectedBooking?.carId)?.model;
+    ? roomData?.find((room) => room.id === selectedBooking.roomId)?.name
+    : carData?.find((car) => car.id === selectedBooking?.carId)?.model;
 
   if (!selectedBooking) {
     return null;
   }
-  
-  const currentUser = users?.find(user => user.id === selectedBooking.authorId);
-  
+
+  const currentUser = users?.find(
+    (user) => user.id === selectedBooking.authorId
+  );
 
   return (
     <Drawer
@@ -180,8 +179,14 @@ function BookingDrawer({
           <div>
             <h1>Detalles de la Reserva</h1>
             <h3 className={styles.titledetails}>{selectedBooking.title}</h3>
-            <p className={styles.p}><strong>Car:</strong>{option}</p>
-            <p className={styles.p}><strong>Author:</strong>{currentUser?.name}</p>
+            <p className={styles.p}>
+              <strong>Car:</strong>
+              {option}
+            </p>
+            <p className={styles.p}>
+              <strong>Author:</strong>
+              {currentUser?.name}
+            </p>
             <p className={styles.p}>
               <strong>Start:</strong>
               {dateFormatter({
@@ -194,7 +199,9 @@ function BookingDrawer({
                 date: selectedBooking.endDate,
               })}
             </p>
-            <p className={styles.p}><strong>Description:</strong> {selectedBooking.description}</p>
+            <p className={styles.p}>
+              <strong>Description:</strong> {selectedBooking.description}
+            </p>
             <div className={styles.buttons}>
               <Button
                 onClick={() => {
