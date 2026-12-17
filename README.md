@@ -35,3 +35,19 @@ This Turborepo has some additional tools already setup for you:
 - [ESLint](https://eslint.org/) for code linting
 - [Jest](https://jestjs.io) test runner for all things JavaScript
 - [Prettier](https://prettier.io) for code formatting
+
+## API web build
+
+The API can optionally serve the compiled web application from `apps/web/dist`.
+
+`WEB_DIST_PATH` is an optional override for the web build directory. If it is not set, the API uses the default path `apps/web/dist`.
+
+The API does not automatically load `apps/api/.env`. Set `WEB_DIST_PATH` in the shell or in the deployment environment.
+
+Example from `apps/api`:
+
+```sh
+WEB_DIST_PATH=../web/dist npm run start:prod
+```
+
+If the selected directory does not contain an `index.html`, the API starts without mounting the static web module and `/` returns a normal 404 response.

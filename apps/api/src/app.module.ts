@@ -1,4 +1,4 @@
-import { resolve } from 'node:path';
+import { join, resolve } from 'node:path';
 import { existsSync } from 'node:fs';
 import { Module } from '@nestjs/common';
 import { ServeStaticModule } from '@nestjs/serve-static';
@@ -9,17 +9,10 @@ import { RoomModule } from './rooms/rooms.module';
 import { CarModule } from './cars/cars.module';
 import { AuthModule } from './auth/auth.module';
 
-const webDistPath = process.env.WEB_DIST_PATH;
-
-if (!webDistPath) {
-  throw new Error('WEB_DIST_PATH must be set to the web build directory.');
-}
-
-const resolvedWebDistPath = resolve(webDistPath);
-
-if (!existsSync(resolvedWebDistPath)) {
-  throw new Error('WEB_DIST_PATH does not point to an existing directory.');
-}
+const webDistPath = resolve(
+  process.env.WEB_DIST_PATH ?? join(__dirname, '../../web/dist')
+);
+const serveWeb = existsSync(join(webDistPath, 'index.html'));
 
 @Module({
   imports: [
@@ -27,9 +20,7 @@ if (!existsSync(resolvedWebDistPath)) {
     BookingModule,
     RoomModule,
     CarModule,
-    ServeStaticModule.forRoot({
-      rootPath: resolvedWebDistPath,
-    }),
+    ...(serveWeb ? [ServeStaticModule.forRoot({ rootPath: webDistPath })] : []),
     AuthModule,
     ThrottlerModule.forRoot({
       throttlers: [{ ttl: 60_000, limit: 10 }],
