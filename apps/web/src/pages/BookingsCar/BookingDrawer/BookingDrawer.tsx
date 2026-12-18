@@ -24,7 +24,7 @@ const editBookingSchema = z
     startDate: z
       .string()
       .refine((value) => /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(value), {
-        message: 'The date and time must be in the format YYYY-MM-DDTHH:MM',
+        error: 'The date and time must be in the format YYYY-MM-DDTHH:MM',
       })
       .refine(
         (value) => {
@@ -33,14 +33,14 @@ const editBookingSchema = z
           return selectedDate >= currentDate;
         },
         {
-          message:
+          error:
             'The date and time cannot be earlier than the current datetime',
         }
       ),
     endDate: z
       .string()
       .refine((value) => /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(value), {
-        message: 'The date and time must be in the format YYYY-MM-DDTHH:MM',
+        error: 'The date and time must be in the format YYYY-MM-DDTHH:MM',
       }),
     description: z.string(),
   })
@@ -52,7 +52,7 @@ const editBookingSchema = z
       return endDate >= startDate;
     },
     {
-      message: 'The end date cannot be earlier than the start date',
+      error: 'The end date cannot be earlier than the start date',
       path: ['endDate'],
     }
   );
@@ -91,6 +91,7 @@ function BookingDrawer({
       {
         onSuccess: () => {
           void queryClient.invalidateQueries({ queryKey: ['bookings'] });
+          onCloseDrawer();
           notifications.show({
             title: 'Success',
             message: 'Successful delete',
@@ -119,7 +120,7 @@ function BookingDrawer({
   }, [reset, selectedBooking]);
 
   const onSubmit: SubmitHandler<BookingUpdateSchemaType> = (data) => {
-    const id = selectedBooking?.id ? selectedBooking.id : '';
+    const id = selectedBooking?.id ?? '';
 
     const newObject = {
       startDate: new Date(data.startDate),
@@ -145,11 +146,10 @@ function BookingDrawer({
             message: 'Changes submitted for re-approval',
             color: 'green',
           });
+          onCloseDrawer();
         },
         onError: (error) => {
-          const errorMessage = error.response?.data.message
-            ? error.response.data.message
-            : 'Unknown Error';
+          const errorMessage = error.response?.data.message ?? 'Unknown Error';
           notifications.show({
             title: 'Error',
             message: errorMessage,
