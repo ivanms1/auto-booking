@@ -89,6 +89,7 @@ function BookingDrawer({
       {
         onSuccess: () => {
           void queryClient.invalidateQueries({ queryKey: ['bookings'] });
+          onCloseDrawer();
           notifications.show({
             title: 'Success',
             message: 'Successful delete',
@@ -139,7 +140,7 @@ function BookingDrawer({
           onCloseDrawer();
         },
         onError: (error) => {
-          const errorMessage = error.response?.data.message ?? 'Unnown Error';
+          const errorMessage = error.response?.data.message ?? 'Unknown Error';
           notifications.show({
             title: 'Error',
             message: errorMessage,

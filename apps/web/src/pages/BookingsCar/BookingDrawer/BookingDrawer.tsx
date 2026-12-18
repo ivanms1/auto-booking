@@ -91,6 +91,7 @@ function BookingDrawer({
       {
         onSuccess: () => {
           void queryClient.invalidateQueries({ queryKey: ['bookings'] });
+          onCloseDrawer();
           notifications.show({
             title: 'Success',
             message: 'Successful delete',
