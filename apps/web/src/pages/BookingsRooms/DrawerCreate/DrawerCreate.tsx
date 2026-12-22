@@ -22,20 +22,20 @@ const bookingSchema = z
             ? 'Name is required'
             : 'Name must be a string',
       })
-      .min(5, { message: 'Title must be 5 or more characters long' })
+      .min(5, { error: 'Title must be 5 or more characters long' })
       .refine(
         (value) => {
-          const letterCount = (value.match(/[a-zA-Z]/g) || []).length;
+          const letterCount = (value.match(/[a-zA-Z]/g) ?? []).length;
           return letterCount >= 5;
         },
         {
-          message: 'Title must contain at least 5 letters',
+          error: 'Title must contain at least 5 letters',
         }
       ),
     startDate: z
       .string()
       .refine((value) => /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(value), {
-        message: 'The date and time must be in the format YYYY-MM-DDTHH:MM',
+        error: 'The date and time must be in the format YYYY-MM-DDTHH:MM',
       })
       .refine(
         (value) => {
@@ -44,14 +44,14 @@ const bookingSchema = z
           return selectedDate >= currentDate;
         },
         {
-          message:
+          error:
             'The date and time cannot be earlier than the current datetime',
         }
       ),
     endDate: z
       .string()
       .refine((value) => /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(value), {
-        message: 'The date and time must be in the format YYYY-MM-DDTHH:MM',
+        error: 'The date and time must be in the format YYYY-MM-DDTHH:MM',
       }),
     bookingValue: z.string().min(1, 'Select a room for booking'),
     description: z.string(),
@@ -64,7 +64,7 @@ const bookingSchema = z
       return endDate >= startDate;
     },
     {
-      message: 'The end date cannot be earlier than the start date',
+      error: 'The end date cannot be earlier than the start date',
       path: ['endDate'],
     }
   );
@@ -112,9 +112,7 @@ function DrawerCreate({
         });
       },
       onError: (error) => {
-        const errorMessage = error.response?.data.message
-          ? error.response.data.message
-          : 'Unnown Error';
+        const errorMessage = error.response?.data.message ?? 'Unknown Error';
         notifications.show({
           title: 'Error',
           message: errorMessage ? errorMessage : 'Error',
