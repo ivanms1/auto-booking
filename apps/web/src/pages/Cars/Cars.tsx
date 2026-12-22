@@ -46,7 +46,7 @@ function Cars() {
 
   return (
     <div className={styles.main}>
-      <h1>Cars<Button onClick={()=> { navigate('/bookingscar'); }} outline>Calendar</Button></h1>
+      <h1>Cars<Button onClick={()=> { void navigate('/bookingscar'); }} outline>Calendar</Button></h1>
       <CustomTable<Car> table={table} />
     </div>
   );

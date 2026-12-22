@@ -18,7 +18,7 @@ const changePasswordSchema = z
     duplicatePassword: z.string().min(8, 'Use at least 8 characters'),
   })
   .refine((data) => data.newPassword === data.duplicatePassword, {
-    message: 'Passwords do not match',
+    error: 'Passwords do not match',
     path: ['duplicatePassword'],
   });
 
@@ -53,9 +53,7 @@ const onSubmit: SubmitHandler<PasswordSchemaType> = (data) => {
         });
       },
       onError: (error) => {
-        const errorMessage = error.response?.data.message
-          ? error.response.data.message
-          : 'Unnown Error';
+        const errorMessage = error.response?.data.message ?? 'Unknown Error';
         notifications.show({
           title: 'Error',
           message: errorMessage ? errorMessage : 'Error',

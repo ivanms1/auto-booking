@@ -9,10 +9,11 @@ import styles from './Profile.module.css';
 import Button from '@/components/Button';
 import Input from '@/components/Input';
 import { useUpdateEmail } from '@/services/users';
+import { authQueryKey } from '@/services/login/request';
 
 const changeEmailSchema = z
   .object({
-    email: z.string().min(6, { message: "This field has to be filled." }).email(),
+    email: z.email().min(6, { error: "This field has to be filled." }),
   })
 
 export type EmailSchemaType = z.infer<typeof changeEmailSchema>;
@@ -38,6 +39,9 @@ function ChangeEmail() {
         onSuccess: () => {
           reset();
           void queryClient.invalidateQueries({ queryKey: ['users'] });
+          void queryClient.invalidateQueries({
+                      queryKey: authQueryKey.detail().queryKey,
+                    });
           notifications.show({
             title: 'Success',
             message: 'Successful update',
@@ -45,9 +49,7 @@ function ChangeEmail() {
           });
         },
         onError: (error) => {
-          const errorMessage = error.response?.data.message
-            ? error.response.data.message
-            : 'Unnown Error';
+          const errorMessage = error.response?.data.message ?? 'Unknown Error';
           notifications.show({
             title: 'Error',
             message: errorMessage ? errorMessage : 'Error',

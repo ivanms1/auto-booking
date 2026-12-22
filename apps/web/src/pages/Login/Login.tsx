@@ -14,8 +14,8 @@ import useGetCurrentUser from '@/hooks/useGetCurrentUser';
 import { notifySessionChange } from '@/utils/authSession';
 
 const loginSchema = z.object({
-  email: z.string().email('This is not a valid email'),
-  password: z.string().min(6, { message: 'Please enter a valid password' }),
+  email: z.email('This is not a valid email'),
+  password: z.string().min(6, { error: 'Please enter a valid password' }),
 });
 
 export type LoginSchemaType = z.infer<typeof loginSchema>;
@@ -37,7 +37,7 @@ function Login() {
 
   useEffect(() => {
     if (user) {
-      navigate('/');
+      void navigate('/');
     }
   }, [user, navigate]);
 
@@ -49,7 +49,7 @@ function Login() {
           maxAge: 60 * 60 * 24,
         });
         notifySessionChange();
-        navigate('/');
+         void navigate('/');
         notifications.show({
           title: 'Success',
           message: 'Login Success',
@@ -57,9 +57,7 @@ function Login() {
         });
       },
       onError: (error) => {
-        const errorMessage = error.response?.data.message
-          ? error.response.data.message
-          : '';
+        const errorMessage = error.response?.data.message ?? '';
 
         notifications.show({
           title: 'Error',
