@@ -77,7 +77,7 @@ function PendingBookings() {
         Pending Bookings
         <Button
           onClick={() => {
-            navigate('/');
+            void navigate('/');
           }}
           outline
         >
