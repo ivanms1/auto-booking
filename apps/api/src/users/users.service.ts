@@ -323,7 +323,7 @@ export class UserService {
       });
 
     const data: Prisma.UserUpdateInput = {
-      avatar: String(response.secure_url),
+      avatar: response.secure_url,
     };
 
     return this.prisma.user.update({
